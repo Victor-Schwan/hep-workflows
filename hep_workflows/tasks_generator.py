@@ -36,10 +36,14 @@ DEFAULT_POLARIZATION_KEYS = (
 )
 
 # Whizard only uses seeds modulo 2^15 and increments the seed for each random number generator it creates (beam
-# spectrum, integrator, simulation). The seeds of the event generation are therefore spaced by GENERATION_SEED_STRIDE
-# within [1, N_GENERATION_SEEDS], starting at an offset per integration, see generation_seed
+# spectrum, integrator, simulation, and two per resonance history of the simulation, e.g. 26 for a 4f process). It
+# aborts once an incremented seed reaches 2^15, i.e. 0 ("First 3 seed = 0"), so the seeds of the event generation stay
+# GENERATION_SEED_MARGIN below. They are spaced by GENERATION_SEED_STRIDE within [1, N_GENERATION_SEEDS], starting at
+# an offset per integration, see generation_seed. The first seed, used for the events, is unique among the runs of an
+# integration; the further generators of runs with more than GENERATION_SEED_STRIDE of them share seeds with other runs.
 GENERATION_SEED_STRIDE = 8
-N_GENERATION_SEEDS = 2**15 - GENERATION_SEED_STRIDE
+GENERATION_SEED_MARGIN = 128
+N_GENERATION_SEEDS = 2**15 - GENERATION_SEED_MARGIN
 MAX_GENERATIONS_PER_INTEGRATION = N_GENERATION_SEEDS // GENERATION_SEED_STRIDE
 
 # Sindarin templates are rendered twice: once for the integration (WhizardIntegration), once for the event

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from hep_workflows.configs.common import E250_ZH_WHIZARD_OPTIONS
-from hep_workflows.tasks_generator import (DEFAULT_IMPORTED_GRID_SETTINGS, DEFAULT_INTEGRATION_SEED, DEFAULT_NEVENTS, GENERATION_SEED_STRIDE, MAX_GENERATIONS_PER_INTEGRATION, N_GENERATION_SEEDS,
+from hep_workflows.tasks_generator import (DEFAULT_IMPORTED_GRID_SETTINGS, DEFAULT_INTEGRATION_SEED, DEFAULT_NEVENTS, GENERATION_SEED_MARGIN, GENERATION_SEED_STRIDE, MAX_GENERATIONS_PER_INTEGRATION, N_GENERATION_SEEDS,
                                            generation_basenames, generation_seed, integration_fingerprint, integration_keys,
                                            render_generation, render_integration, whizard_runs, whizard_shell,
                                            write_steering_files)
@@ -196,6 +196,8 @@ def test_generation_seeds_are_unique():
     seeds = [generation_seed('e2e2h-eL.pR-3.1.4', i) for i in range(MAX_GENERATIONS_PER_INTEGRATION)]
 
     assert len(set(seeds)) == len(seeds) and min(seeds) >= 1 and max(seeds) <= N_GENERATION_SEEDS < 2**15
+    # Whizard increments the seed for further generators and aborts at 2^15 (seed 0)
+    assert max(seeds) + GENERATION_SEED_MARGIN - 1 < 2**15
     # reproducible, but different between integrations
     assert seeds[3] == generation_seed('e2e2h-eL.pR-3.1.4', 3) != generation_seed('e2e2h-eR.pL-3.1.4', 3)
 
