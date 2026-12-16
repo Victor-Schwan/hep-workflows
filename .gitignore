@@ -5,3 +5,7 @@ hep_workflows/.law
 hep_workflows.egg-info/
 # circe2 files built by the setup() of configs/test_e250_photons.py
 hep_workflows/resources/whizard_template_photons/*.circe
+
+# built from hep_workflows/source/lcio_get_physics_meta
+hep_workflows/bin/lcio_get_physics_meta
+hep_workflows/source/*/build/

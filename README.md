@@ -40,6 +40,13 @@ yet. On AlmaLinux 9, this is the LCG `devkey-head` view: the value is the weekda
 
 `setup.sh` also adds the library directories of the view to `LIBRARY_PATH`, which Whizard needs to link its process libraries.
 
+The index tasks read the metadata of LCIO files with the small C++ program `lcio_get_physics_meta` (see [GeneratorIndex / RawIndex / AnalysisIndex](#generatorindex--rawindex--analysisindex)). Build it once, in a shell with the key4hep release you use:
+
+    cmake -S hep_workflows/source/lcio_get_physics_meta -B hep_workflows/source/lcio_get_physics_meta/build
+    cmake --build hep_workflows/source/lcio_get_physics_meta/build --target install
+
+It is installed into `hep_workflows/bin`, which `setup.sh` adds to `PATH`.
+
 ## Usage
 
 After setup, you can execute tasks using `law run <TASK_NAME> [--TASK_PARAMETERS] [--branch=<BRANCH_NUMBER>]`. See the [tests](#tests) section for an example.
@@ -256,6 +263,8 @@ Each index covers one stage:
 | `AnalysisIndex` | the output of `RecoFinal` | `AnalysisRuntime`, `CreateAnalysisChunks`, `AnalysisFinal` |
 
 LCIO files carry the process bookkeeping Whizard writes. edm4hep files (`K4RUN` stages, see [Stages](#stages-low_level_reco-high_level_reco-analysis)) do not: their process, polarization and event numbers are read from the `meta.json` sidecar each job writes, and the cross-sections from the index of the previous stage (`GeneratorIndex` for `RawIndex`, `RawIndex` for `AnalysisIndex`), required as `upstream_index`.
+
+LCIO files are read with `lcio_get_physics_meta` (see [Setup](#setup)), found on `PATH`, else in `$REPO_ROOT/source/bin` (e.g. the build of ZHH). Without it, they are read with pyLCIO, which is much slower and needs several GB of memory per worker process; the index task prints which of the two it uses.
 
 The suffix of `proc_pol` is the beam configuration, one letter per side (see [Beam configurations](#beam-configurations-photon-photon-and-electron-photon-processes)): `LL`, `LR`, `RL`, `RR` and `NN` (unpolarized) for e+e-, and with photons e.g. `LB` (`eL.pB`), `WB` (`eW.pB`), `BB`. The LCIO header cannot tell photons apart: it has polarization 0 for virtual and real photons and unpolarized leptons alike. The index therefore takes the beam key from the file name (e.g. `.eW.pB.`, as in ILC productions), else from the `meta.json` sidecar, else from the header polarization. The key must agree with the header polarization. The cross-section is always the one in the file. For beamstrahlung photons (`B`) it is therefore per luminosity of the colliding pair, not of e+e-, as in the ILC productions; `combined_cross_section` and `get_process_normalization` rescale it to the e+e- luminosity if given the luminosities of the beam spectrum (`luminosities=config.beam_spectrum['luminosities']`), and `sample_weight` if given `lumi_ratio` (see `suffix_lumi_ratio`); without, their results for `B` samples are too high by `1 / lumi_ratio`.
 

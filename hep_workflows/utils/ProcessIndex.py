@@ -118,6 +118,21 @@ def per_line(line:str)->SampleMeta:
                       float(crossSec), float(crossSecErr),
                       int(processId), mcpCol)
 
+def find_lcio_get_physics_meta()->str|None:
+    """Path of the lcio_get_physics_meta binary (built from hep_workflows/source, see the README), looked up on PATH,
+    else in $REPO_ROOT/source/bin (e.g. a build of ZHH); None if it is not found, the files are then read with pyLCIO.
+    """
+    from os import environ
+    from pathlib import Path
+    from shutil import which
+
+    found = which('lcio_get_physics_meta')
+    if found is None and 'REPO_ROOT' in environ:
+        legacy = Path(environ['REPO_ROOT']) / 'source' / 'bin' / 'lcio_get_physics_meta'
+        found = str(legacy) if legacy.is_file() else None
+
+    return found
+
 def per_chunk(input_entry:tuple[int, list[str]]) -> tuple[int, list[tuple[str, bool, SampleMeta|str]]]:
     chunk_idx, file_paths = input_entry
     
@@ -125,9 +140,9 @@ def per_chunk(input_entry:tuple[int, list[str]]) -> tuple[int, list[tuple[str, b
     from os import devnull, path as osp
 
     result:list[tuple[str, bool, SampleMeta|str]] = []
-    lcio_get_physics_meta = osp.expandvars("$REPO_ROOT/source/bin/lcio_get_physics_meta")
+    lcio_get_physics_meta = find_lcio_get_physics_meta()
 
-    if osp.isfile(lcio_get_physics_meta):
+    if lcio_get_physics_meta is not None:
         from subprocess import run
 
         proc = run([lcio_get_physics_meta, ','.join(file_paths)],
@@ -307,7 +322,10 @@ class ProcessIndex:
                 chunk_idx += 1
                 
         print('Got', len(remaining_files), 'files to process in', len(chunks), 'chunks')
-        
+        reader = find_lcio_get_physics_meta()
+        print(f'Reading the metadata with {reader}' if reader is not None else
+              'lcio_get_physics_meta not found, reading the metadata with pyLCIO (slow, several GB per worker)')
+
         n_process = 0
         n_sample = 0
         
