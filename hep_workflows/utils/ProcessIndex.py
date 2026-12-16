@@ -330,7 +330,8 @@ class ProcessIndex:
         n_sample = 0
         
         chunk_outputs = []
-        with Pool() as pool:
+        # pyLCIO workers grow by GB; a worker killed for lack of memory would leave imap_unordered waiting forever
+        with Pool(maxtasksperchild=1 if reader is None else None) as pool:
             progress = tqdm(range(len(remaining_files)), disable=not pbar)
             
             for chunk_output in pool.imap_unordered(per_chunk, chunks):
